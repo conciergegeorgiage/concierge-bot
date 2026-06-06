@@ -1,0 +1,9 @@
+[build]
+builder = "nixpacks"
+
+[deploy]
+startCommand = "npm install && node server.js"
+restartPolicyType = "always"
+
+[[mounts]]
+mountPath = "/app/data"

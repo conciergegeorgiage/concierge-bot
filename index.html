@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="ka">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Concierge Georgia — WhatsApp Bot</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#f5f4f0;color:#1a1a1a;min-height:100vh}
+  .header{background:#fff;border-bottom:1px solid #e8e6e0;padding:16px 24px;display:flex;align-items:center;gap:12px}
+  .logo{font-size:18px;font-weight:600;letter-spacing:-0.3px}
+  .logo span{color:#534AB7}
+  .badge{font-size:11px;padding:3px 10px;border-radius:20px;background:#EEEDFE;color:#534AB7;font-weight:500}
+  .main{max-width:560px;margin:40px auto;padding:0 16px}
+
+  /* CARDS */
+  .card{background:#fff;border-radius:16px;border:1px solid #e8e6e0;padding:28px;margin-bottom:20px}
+  .card-title{font-size:15px;font-weight:600;margin-bottom:20px;display:flex;align-items:center;gap:8px}
+  .card-title .icon{font-size:18px}
+
+  /* STATUS DOT */
+  .status-row{display:flex;align-items:center;gap:10px;padding:14px 16px;background:#f9f8f5;border-radius:10px;margin-bottom:12px}
+  .dot{width:10px;height:10px;border-radius:50%;flex-shrink:0}
+  .dot.ready{background:#3B6D11;box-shadow:0 0 0 3px rgba(59,109,17,.15)}
+  .dot.qr{background:#854F0B;box-shadow:0 0 0 3px rgba(133,79,11,.15);animation:pulse 1.5s infinite}
+  .dot.connecting{background:#888;animation:pulse 1.5s infinite}
+  .dot.disconnected{background:#E24B4A}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+  .status-text{font-size:14px;font-weight:500}
+  .status-sub{font-size:12px;color:#888;margin-left:auto}
+
+  /* STATS */
+  .stats-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+  .stat{text-align:center;padding:14px 8px;background:#f9f8f5;border-radius:10px}
+  .stat-num{font-size:26px;font-weight:600;color:#534AB7}
+  .stat-lbl{font-size:11px;color:#888;margin-top:2px}
+
+  /* QR */
+  .qr-wrap{text-align:center;padding:20px 0}
+  .qr-wrap img{width:220px;height:220px;border-radius:12px;border:4px solid #534AB7}
+  .qr-hint{font-size:13px;color:#666;margin-top:12px;line-height:1.6}
+
+  /* FORM */
+  .form-group{margin-bottom:16px}
+  .form-group label{display:block;font-size:13px;font-weight:500;margin-bottom:6px;color:#444}
+  .form-group label span{font-weight:400;color:#999;font-size:12px}
+  input[type=text],input[type=password]{width:100%;padding:10px 14px;border:1px solid #ddd;border-radius:10px;font-size:14px;outline:none;transition:.2s}
+  input:focus{border-color:#534AB7;box-shadow:0 0 0 3px rgba(83,74,183,.1)}
+  .btn{display:block;width:100%;padding:12px;background:#534AB7;color:#fff;border:none;border-radius:10px;font-size:14px;font-weight:500;cursor:pointer;transition:.2s}
+  .btn:hover{background:#3C3489}
+  .btn:disabled{background:#bbb;cursor:not-allowed}
+  .btn-outline{background:transparent;border:1px solid #534AB7;color:#534AB7;margin-top:10px}
+  .btn-outline:hover{background:#EEEDFE}
+  .msg{font-size:13px;padding:10px 14px;border-radius:8px;margin-top:10px;display:none}
+  .msg.ok{background:#EAF3DE;color:#3B6D11;display:block}
+  .msg.err{background:#FCEBEB;color:#A32D2D;display:block}
+
+  /* INSTRUCTIONS */
+  .steps{counter-reset:step}
+  .step{display:flex;gap:12px;margin-bottom:16px}
+  .step-num{width:26px;height:26px;border-radius:50%;background:#534AB7;color:#fff;font-size:12px;font-weight:600;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px}
+  .step-body{flex:1}
+  .step-title{font-size:14px;font-weight:500;margin-bottom:2px}
+  .step-desc{font-size:13px;color:#666;line-height:1.5}
+  .link{color:#534AB7;text-decoration:underline;cursor:pointer}
+
+  /* ADMIN TABLE */
+  .cmd-table{width:100%;border-collapse:collapse;font-size:13px}
+  .cmd-table td{padding:8px 10px;border-bottom:1px solid #f0eeea}
+  .cmd-table tr:last-child td{border:none}
+  .cmd-table td:first-child{font-family:monospace;color:#534AB7;white-space:nowrap;width:1%}
+
+  /* SECTIONS */
+  #section-setup{}
+  #section-main{display:none}
+  .hidden{display:none}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="logo">Concierge Georgia <span>✦</span></div>
+  <div class="badge">WhatsApp AI Bot</div>
+</div>
+
+<div class="main">
+
+  <!-- ═══════════════ SETUP SECTION ═══════════════ -->
+  <div id="section-setup">
+    <div class="card">
+      <div class="card-title"><span class="icon">⚙️</span> პირველი დაყენება</div>
+
+      <div class="form-group">
+        <label>Gemini API Key <span>— aistudio.google.com-დან (უფასო)</span></label>
+        <input type="password" id="geminiKey" placeholder="AIzaSy..." autocomplete="off">
+      </div>
+
+      <div class="form-group">
+        <label>ადმინის WhatsApp ნომერი <span>— შენი ნომერი (ეს ნომერი მიიღებს შეტყობინებებს)</span></label>
+        <input type="text" id="adminNumber" placeholder="995599xxxxxx" autocomplete="off">
+      </div>
+
+      <button class="btn" onclick="doSetup()">შენახვა და ბოტის გაშვება →</button>
+      <div id="setup-msg" class="msg"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span class="icon">🔑</span> Gemini API Key-ის მიღება (2 წუთი, უფასო)</div>
+      <div class="steps">
+        <div class="step">
+          <div class="step-num">1</div>
+          <div class="step-body">
+            <div class="step-title">გახსენი <a class="link" href="https://aistudio.google.com/app/apikey" target="_blank">aistudio.google.com/app/apikey</a></div>
+            <div class="step-desc">Google ანგარიშით (Gmail) შედი</div>
+          </div>
+        </div>
+        <div class="step">
+          <div class="step-num">2</div>
+          <div class="step-body">
+            <div class="step-title">დააჭირე "+ Create API key"</div>
+            <div class="step-desc">→ "Create API key in new project" → "Create API key"</div>
+          </div>
+        </div>
+        <div class="step">
+          <div class="step-num">3</div>
+          <div class="step-body">
+            <div class="step-title">დAAკოპირე და ზემოთ ველში ჩასვი</div>
+            <div class="step-desc">Key გამოიყურება ასე: AIzaSy...</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════ MAIN SECTION ═══════════════ -->
+  <div id="section-main">
+
+    <!-- Status card -->
+    <div class="card">
+      <div class="card-title"><span class="icon">📡</span> სტატუსი</div>
+      <div id="status-row" class="status-row">
+        <div id="dot" class="dot connecting"></div>
+        <div id="status-text" class="status-text">დაკავშირება...</div>
+        <div id="status-sub" class="status-sub"></div>
+      </div>
+
+      <!-- QR code (shown when state=qr) -->
+      <div id="qr-section" class="qr-wrap hidden">
+        <img id="qr-img" src="" alt="QR Code">
+        <div class="qr-hint">
+          <strong>WhatsApp Business</strong> → <strong>⋮ Menu</strong> → <strong>Linked Devices</strong><br>
+          → <strong>Link a Device</strong> → სკანირე ეს QR კოდი
+        </div>
+      </div>
+
+      <button class="btn btn-outline" onclick="doRestart()" style="margin-top:14px;font-size:13px">🔄 ხელახლა დაკავშირება / QR განახლება</button>
+    </div>
+
+    <!-- Stats -->
+    <div class="card">
+      <div class="card-title"><span class="icon">📊</span> სტატისტიკა</div>
+      <div class="stats-grid">
+        <div class="stat"><div class="stat-num" id="s-total">0</div><div class="stat-lbl">სულ კლიენტი</div></div>
+        <div class="stat"><div class="stat-num" id="s-active">0</div><div class="stat-lbl">აქტიური</div></div>
+        <div class="stat"><div class="stat-num" id="s-esc">0</div><div class="stat-lbl">ესკალირ.</div></div>
+      </div>
+    </div>
+
+    <!-- Admin commands -->
+    <div class="card">
+      <div class="card-title"><span class="icon">👨‍💼</span> ადმინ ბრძანებები (WhatsApp-დან)</div>
+      <table class="cmd-table">
+        <tr><td>/reply 995xxx შეტყობ.</td><td>კლიენტს გაუგზავნე</td></tr>
+        <tr><td>/resolve 995xxx</td><td>სესია დახური + კლიენტს შეატყობინე</td></tr>
+        <tr><td>/stats</td><td>სტატისტიკა</td></tr>
+      </table>
+    </div>
+
+    <!-- Reconfigure -->
+    <div class="card">
+      <div class="card-title"><span class="icon">⚙️</span> კონფიგურაცია</div>
+      <button class="btn btn-outline" onclick="showSetup()" style="font-size:13px">API Key ან ნომრის შეცვლა</button>
+    </div>
+
+  </div><!-- /section-main -->
+
+</div><!-- /main -->
+
+<script>
+let pollTimer = null;
+
+async function doSetup() {
+  const key = document.getElementById('geminiKey').value.trim();
+  const num = document.getElementById('adminNumber').value.trim();
+  const msgEl = document.getElementById('setup-msg');
+  msgEl.className = 'msg';
+  if (!key) { msgEl.textContent = 'Gemini API Key შეავსე'; msgEl.className = 'msg err'; return; }
+  const btn = document.querySelector('#section-setup .btn');
+  btn.disabled = true; btn.textContent = 'ინახება...';
+  try {
+    const r = await fetch('/api/setup', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ geminiKey: key, adminNumber: num }) });
+    if (r.ok) {
+      msgEl.textContent = '✅ შენახულია! ბოტი იტვირთება...';
+      msgEl.className = 'msg ok';
+      setTimeout(() => { showMain(); startPoll(); }, 1500);
+    } else {
+      msgEl.textContent = 'შეცდომა — გადაამოწმე key';
+      msgEl.className = 'msg err';
+      btn.disabled = false; btn.textContent = 'შენახვა და ბოტის გაშვება →';
+    }
+  } catch(e) {
+    msgEl.textContent = 'კავშირის შეცდომა';
+    msgEl.className = 'msg err';
+    btn.disabled = false; btn.textContent = 'შენახვა და ბოტის გაშვება →';
+  }
+}
+
+async function doRestart() {
+  await fetch('/api/restart', { method:'POST' });
+  updateStatus({ waState:'connecting' });
+}
+
+function showMain() {
+  document.getElementById('section-setup').style.display = 'none';
+  document.getElementById('section-main').style.display = 'block';
+}
+function showSetup() {
+  document.getElementById('section-setup').style.display = 'block';
+  document.getElementById('section-main').style.display = 'none';
+}
+
+function updateStatus(data) {
+  const { waState, stats } = data;
+  const dot = document.getElementById('dot');
+  const txt = document.getElementById('status-text');
+  const sub = document.getElementById('status-sub');
+  const qrSec = document.getElementById('qr-section');
+
+  dot.className = 'dot ' + waState;
+  if (waState === 'ready') {
+    txt.textContent = '✅ ბოტი მუშაობს';
+    sub.textContent = 'WhatsApp დაკავშირებულია';
+    qrSec.classList.add('hidden');
+  } else if (waState === 'qr') {
+    txt.textContent = '📱 სკანირება საჭიროა';
+    sub.textContent = 'QR კოდი ქვემოთ';
+    qrSec.classList.remove('hidden');
+    fetchQR();
+  } else if (waState === 'connecting') {
+    txt.textContent = '⌛ დაკავშირება...';
+    sub.textContent = '';
+    qrSec.classList.add('hidden');
+  } else {
+    txt.textContent = '❌ გათიშულია';
+    sub.textContent = 'ახლავე ხელახლა ცდა';
+    qrSec.classList.add('hidden');
+  }
+
+  if (stats) {
+    document.getElementById('s-total').textContent = stats.total;
+    document.getElementById('s-active').textContent = stats.active;
+    document.getElementById('s-esc').textContent = stats.escalated;
+  }
+}
+
+async function fetchQR() {
+  const r = await fetch('/api/qr');
+  const d = await r.json();
+  if (d.qr) document.getElementById('qr-img').src = d.qr;
+}
+
+async function poll() {
+  try {
+    const r = await fetch('/api/status');
+    const d = await r.json();
+    if (!d.configured) { showSetup(); return; }
+    showMain();
+    updateStatus(d);
+  } catch(_) {}
+  pollTimer = setTimeout(poll, 3000);
+}
+
+function startPoll() { clearTimeout(pollTimer); poll(); }
+
+// Init
+(async () => {
+  try {
+    const r = await fetch('/api/status');
+    const d = await r.json();
+    if (d.configured) { showMain(); startPoll(); }
+    else { document.getElementById('section-setup').style.display = 'block'; }
+  } catch(_) {
+    document.getElementById('section-setup').style.display = 'block';
+  }
+})();
+</script>
+</body>
+</html>
